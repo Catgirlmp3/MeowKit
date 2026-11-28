@@ -24,13 +24,13 @@ HOST_RESERVE_MB=2048
 EOF
 cat > "$TMP/fake-xmrig" <<'PY'
 #!/usr/bin/env python3
-import sys, time
+import sys
 threads = next(int(arg.split("=", 1)[1]) for arg in sys.argv if arg.startswith("--threads="))
 rate = {4: 400, 5: 500, 6: 450}.get(threads, threads * 100)
+elapsed = 250000 / rate
+print(f"[test] bench start benchmark hashes 250K algo rx/0", flush=True)
 print(f"[test] cpu READY threads {threads}/{threads}", flush=True)
-while True:
-    print(f"[test] speed 10s/60s/15m {rate}.00 {rate}.00 {rate}.00 H/s", flush=True)
-    time.sleep(0.05)
+print(f"[test] bench benchmark finished in {elapsed:.3f} seconds ({rate:.1f} h/s) hash sum = 7D6054757BB08A63", flush=True)
 PY
 chmod +x "$TMP/fake-xmrig"
 
@@ -38,16 +38,15 @@ MEOWKIT_DIR="$TMP/meowkit" \
 MEOWKIT_CONFIG="$TMP/meowkit/config.json" \
 MEOWKIT_XMRIG_BIN="$TMP/fake-xmrig" \
 MEOWKIT_BENCH_LOG_DIR="$TMP/logs" \
-MEOWKIT_BENCH_DURATION=1 \
-MEOWKIT_BENCH_WARMUP=0 \
+MEOWKIT_BENCH_TIMEOUT=30 \
 bash "$ROOT/commands/benchmark.sh" --install --max-threads=6 > "$TMP/output"
 
 grep -qx 'BEST_THREADS=5' "$TMP/meowkit/benchmark-result.conf"
-grep -qx 'BEST_HPS=500.00' "$TMP/meowkit/benchmark-result.conf"
+grep -qx 'BEST_HPS=500.0' "$TMP/meowkit/benchmark-result.conf"
 grep -qx 'BASE_THREADS=5' "$TMP/meowkit/resource-profile.conf"
 grep -qx 'THREADS=5' "$TMP/meowkit/hugepages.conf"
-grep -Fq '4 threads = 400.00 H/s' "$TMP/logs/"benchmark-*.log
-grep -Fq '5 threads = 500.00 H/s' "$TMP/logs/"benchmark-*.log
-grep -Fq '6 threads = 450.00 H/s' "$TMP/logs/"benchmark-*.log
-grep -Fq 'Best result: 5 threads = 500.00 H/s' "$TMP/logs/"benchmark-*.log
-echo 'PASS auto-benchmark tests every thread count and persists the highest-hashrate winner'
+grep -Fq '4 threads = 400.0 H/s' "$TMP/logs/"benchmark-*.log
+grep -Fq '5 threads = 500.0 H/s' "$TMP/logs/"benchmark-*.log
+grep -Fq '6 threads = 450.0 H/s' "$TMP/logs/"benchmark-*.log
+grep -Fq 'Best result: 5 threads = 500.0 H/s' "$TMP/logs/"benchmark-*.log
+echo 'PASS auto-benchmark completes each offline workload and persists the highest-hashrate winner'
