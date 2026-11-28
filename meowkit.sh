@@ -26,7 +26,7 @@ LOG_MODE=${LOG_MODE:-normal}
 usage() {
   cat <<'TXT'
 MeowKit 2.1
-Usage: sudo ./meowkit.sh [--install|--repair|--status] [--threads N]
+Usage: sudo ./meowkit.sh [--install|--repair|--status|--benchmark] [--threads N]
        [--worker-name NAME] [--log-mode normal|errors|none] [--ram-percent N] [--cpu-percent N]
        [--quiet|--verbose] [--vm-mode auto|shared|dedicated]
 
@@ -43,6 +43,7 @@ Usage: sudo ./meowkit.sh [--install|--repair|--status] [--threads N]
   --no-schedule           Disable time-based mining schedule
   --repair                Repair managed components
   --status                Show current status
+  --benchmark             Re-run the 60-second-per-count CPU thread benchmark
   --help                  Show this help
 TXT
 }
@@ -51,6 +52,7 @@ while (($#)); do
     --quiet) MODE=quiet ;;
     --verbose) MODE=verbose ;;
     --status) ACTION=status ;;
+    --benchmark) ACTION=benchmark ;;
     --install) ACTION=install ;;
     --repair) ACTION=repair ;;
     --cpu-percent) shift; CPU_PERCENT=${1:?Missing percentage}; CPU_PERCENT_EXPLICIT=1 ;;
@@ -80,6 +82,7 @@ done
 [[ $DAY_PERCENT =~ ^[0-9]+$ ]] && ((DAY_PERCENT >= 1 && DAY_PERCENT <= 100)) || fail '--day-percent must be 1-100.'
 
 if [[ $ACTION == status ]]; then exec "$ROOT/commands/status.sh"; fi
+if [[ $ACTION == benchmark ]]; then exec /usr/local/sbin/meowkit-benchmark --apply; fi
 
 show_menu() {
   clear 2>/dev/null || true
