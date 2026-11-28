@@ -27,6 +27,7 @@ cat > "$TMP/fake-xmrig" <<'PY'
 import sys, time
 threads = next(int(arg.split("=", 1)[1]) for arg in sys.argv if arg.startswith("--threads="))
 rate = {4: 400, 5: 500, 6: 450}.get(threads, threads * 100)
+print(f"[test] cpu READY threads {threads}/{threads}", flush=True)
 while True:
     print(f"[test] speed 10s/60s/15m {rate}.00 {rate}.00 {rate}.00 H/s", flush=True)
     time.sleep(0.05)
