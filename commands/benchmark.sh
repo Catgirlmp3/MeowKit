@@ -27,7 +27,6 @@ done
 
 [[ $DURATION =~ ^[0-9]+$ ]] && (( DURATION >= 1 && DURATION <= 3600 )) || { echo 'Invalid benchmark duration.' >&2; exit 2; }
 [[ $WARMUP =~ ^[0-9]+$ ]] && (( WARMUP <= 300 )) || { echo 'Invalid benchmark warm-up.' >&2; exit 2; }
-[[ $POLL =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo 'Invalid benchmark polling interval.' >&2; exit 2; }
 if [[ $MODE == apply && $EUID -ne 0 ]]; then echo 'Run as root.' >&2; exit 1; fi
 [[ -x $BIN ]] || { echo "XMRig binary not found or not executable: $BIN" >&2; exit 1; }
 [[ -r $CFG ]] || { echo "XMRig configuration not found: $CFG" >&2; exit 1; }
@@ -52,6 +51,7 @@ if [[ $MODE == apply ]] && command -v systemctl >/dev/null 2>&1 && systemctl is-
 fi
 
 CURRENT_PID=''
+TMP=''
 restart_previous() {
   if [[ -n $CURRENT_PID ]]; then
     kill "$CURRENT_PID" 2>/dev/null || true
@@ -63,7 +63,7 @@ restart_previous() {
     systemctl start "$SERVICE" || echo '[MeowKit benchmark] WARNING: the miner did not restart; inspect systemctl status.' >&2
   fi
 }
-cleanup() { rm -rf -- "$TMP"; restart_previous; }
+cleanup() { [[ -z $TMP ]] || rm -rf -- "$TMP"; restart_previous; }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
