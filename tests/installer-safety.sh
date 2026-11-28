@@ -53,7 +53,7 @@ grep -Fq 'installation will not wait for Tor' "$ROOT/lib/tor.sh"
 grep -Fq 'meowkit-benchmark --install --max-threads="$TOTAL_THREADS"' "$ROOT/lib/miner.sh"
 grep -Fq 'install -m 0755 "$ROOT/commands/benchmark.sh" /usr/local/sbin/meowkit-benchmark' "$ROOT/lib/system.sh"
 grep -Fq 'ACTION == benchmark' "$ROOT/meowkit.sh"
-grep -Fq -- '--stress --threads="$threads" --print-time=1' "$ROOT/commands/benchmark.sh"
+grep -Fq -- '--bench=10M --threads="$threads" --print-time=1' "$ROOT/commands/benchmark.sh"
 grep -Fq 'BEST_THREADS=$threads' "$ROOT/commands/benchmark.sh"
 grep -Fq 'Measured duration per thread count' "$ROOT/commands/benchmark.sh"
 
