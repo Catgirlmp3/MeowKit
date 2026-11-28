@@ -76,13 +76,11 @@ sudo ./meowkit.sh
 
 The menu offers:
 
-1. **Recommended** — 75% baseline CPU allocation.
-2. **Shared host** — 50% baseline CPU allocation.
-3. **Maximum** — 100% baseline CPU allocation.
-4. **Custom** — enter any CPU percentage (1–100%), huge-page RAM budget (1–100%), VM CPU reduction (0–90%), and time-based schedule settings.
-5. **Repair installation** — restores managed components while preserving the saved worker name and resource profile.
-6. **Uninstall MeowKit** — removes the managed miner, watcher and services.
-7. **Exit** — leaves the system unchanged.
+1. **Automatic CPU benchmark** — tests thread counts from 4 through the maximum available and selects the measured winner.
+2. **Custom** — choose the huge-page RAM budget, worker name, time-based schedule and Proxmox VM reduction policy.
+3. **Repair installation** — restores managed components while preserving the saved worker name and selected benchmark result.
+4. **Uninstall MeowKit** — removes the managed miner, watcher, benchmark helper and services.
+5. **Exit** — leaves the system unchanged.
 
 Custom mode is genuinely numeric rather than a set of CPU presets. The default schedule is 08:00–16:00 at 40% of the configured baseline thread count, with the baseline allocation outside that window. The default VM policy reduces the currently selected mining thread count by 50% whenever any Proxmox VM or LXC container is running.
 
@@ -102,7 +100,7 @@ For a Windows-hosted VirtualBox guest sharing resources with another VM:
 sudo ./meowkit.sh --install --vm-mode shared
 ```
 
-You can also set arbitrary values with `--cpu-percent N`, `--ram-percent N`, `--vm-reduction N`, `--day-percent N`, `--day-start HH:MM` and `--day-end HH:MM`, or pass `--threads N`. The systemd quota is calculated as `N × 100%`, so 18 threads produce `CPUQuota=1800%`.
+You can also set arbitrary values with `--cpu-percent N`, `--ram-percent N`, `--vm-reduction N`, `--day-percent N`, `--day-start HH:MM` and `--day-end HH:MM`, or pass `--threads N`. Explicit CPU/thread overrides bypass automatic benchmarking. The systemd quota is calculated as `N × 100%`, so 18 threads produce `CPUQuota=1800%`.
 
 Use `--quiet` for minimal output or `--verbose` for detailed progress.
 
@@ -222,7 +220,7 @@ The watcher can only detect guests on a Proxmox host where `qm` and/or `pct` are
 
 ### CPU
 
-On a fresh install without an explicit `--threads N`, MeowKit first benchmarks every available thread count from 4 through the detected maximum (or 1 through the maximum on systems with fewer than four CPUs). Each count uses XMRig's offline 10M RandomX benchmark, waits for dataset initialisation, then performs a 10-second warm-up followed by a 60-second measured run. It does not connect to a pool or submit shares. MeowKit selects the highest average rolling hashrate and saves that count as the baseline. This initial benchmark can take several minutes and temporarily places the CPU under sustained load. An explicit `--threads N` skips automatic selection. Repair preserves the saved winner. Custom mode accepts any whole-number CPU percentage from 1 to 100. CPU detection respects the CPUs available inside the guest. With `--threads N`, MeowKit uses that count and sets `CPUQuota=N×100%`.
+On a fresh install without an explicit `--threads N`, MeowKit first benchmarks every available thread count from 4 through the detected maximum (or 1 through the maximum on systems with fewer than four CPUs). Each count uses XMRig's offline 10M RandomX benchmark, waits for dataset initialisation, then performs a 10-second warm-up followed by a 60-second measured run. It does not connect to a pool or submit shares. MeowKit selects the highest average rolling hashrate and saves that count as the baseline. This initial benchmark can take several minutes and temporarily places the CPU under sustained load. Explicit `--threads N` or `--cpu-percent N` skips automatic selection and keeps the requested manual CPU limit. Repair preserves the saved winner. Custom mode accepts any whole-number CPU percentage from 1 to 100. CPU detection respects the CPUs available inside the guest. With `--threads N`, MeowKit uses that count and sets `CPUQuota=N×100%`.
 
 On a Proxmox host, the adaptive watcher detects running guests and applies the configured VM reduction. A VirtualBox guest on Windows cannot inspect other VMs on the Windows host, so use `--vm-mode shared` to choose a lower baseline when another VM is active.
 
