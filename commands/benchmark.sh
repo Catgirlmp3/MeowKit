@@ -182,7 +182,7 @@ if [[ $MODE == apply && -x /usr/local/sbin/meowkit-resource-watch ]]; then
   /usr/local/sbin/meowkit-resource-watch --prepare
   systemctl daemon-reload
   if (( WAS_ACTIVE )); then
-    WAS_ACTIVE=0
     systemctl start "$SERVICE"
+    WAS_ACTIVE=0
   fi
 fi
