@@ -129,7 +129,7 @@ for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
 
   # XMRig v6.26.0 reports the completed workload's elapsed-time average:
   # "benchmark finished in 62.500 seconds (4000.0 h/s) hash sum = ..."
-  HPS=$(sed -nE 's/.*benchmark finished in [0-9.]+ seconds \\(([0-9.]+) h\\/s\\).*/\\1/p' "$OUT" | tail -n 1)
+  HPS=$(sed -nE 's/.*benchmark finished in [0-9.]+ seconds \(([0-9.]+) h\/s\).*/\1/p' "$OUT" | tail -n 1)
   stop_benchmark_process
   cat "$OUT" >> "$LOG"
 
