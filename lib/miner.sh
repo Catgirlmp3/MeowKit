@@ -224,6 +224,17 @@ WantedBy=multi-user.target
 EOFUNIT
   chmod 644 "$MEOWKIT_SERVICE"
   systemd-analyze verify "$MEOWKIT_SERVICE" || fail 'systemd rejected the generated service unit.'
+  # Benchmark all usable thread counts on a fresh install. Explicit --threads
+  # and repair runs preserve the operator's saved choice.
+  if [[ ${REPAIR:-0} != 1 && -z ${THREADS_OVERRIDE:-} ]]; then
+    /usr/local/sbin/meowkit-benchmark --install --max-threads="$TOTAL_THREADS" || fail 'Automatic CPU benchmark failed; refusing to guess a winning thread count.'
+    if [[ -r $MEOWKIT_DIR/benchmark-result.conf ]]; then
+      source "$MEOWKIT_DIR/benchmark-result.conf"
+      [[ ${BEST_THREADS:-} =~ ^[1-9][0-9]*$ ]] || fail 'Benchmark result did not contain a valid winning thread count.'
+      THREADS=$BEST_THREADS
+      CPU_QUOTA=$((THREADS * 100))
+    fi
+  fi
   # Calculate and persist the final schedule/guest-aware allocation before the
   # first miner start. This avoids starting at baseline and immediately restarting.
   if [[ -x /usr/local/sbin/meowkit-resource-watch ]]; then
