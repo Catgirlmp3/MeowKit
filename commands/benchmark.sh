@@ -130,8 +130,17 @@ for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   # XMRig v6.26.0 reports the completed workload's elapsed-time average:
   # "benchmark finished in 62.500 seconds (4000.0 h/s) hash sum = ..."
   HPS=$(sed -nE 's/.*benchmark finished in [0-9.]+ seconds \(([0-9.]+) h\/s\).*/\1/p' "$OUT" | tail -n 1)
+  HASH_SUM=$(sed -nE 's/.*hash sum = ([[:xdigit:]]{16}).*/\1/p' "$OUT" | tail -n 1)
   stop_benchmark_process
   cat "$OUT" >> "$LOG"
+
+  EXPECTED_HASH=7D6054757BB08A63
+  (( threads == 1 )) && EXPECTED_HASH=90A15B799486F3EB
+  if [[ $HASH_SUM != "$EXPECTED_HASH" ]]; then
+    echo "$threads threads = FAILED (XMRig checksum mismatch: expected $EXPECTED_HASH, got ${HASH_SUM:-missing})" | tee -a "$LOG"
+    FAILED=1
+    break
+  fi
 
   if [[ ! $HPS =~ ^[0-9]+([.][0-9]+)?$ ]] || ! awk -v h="$HPS" 'BEGIN { exit !(h > 0) }'; then
     echo "$threads threads = FAILED (could not parse XMRig's completed benchmark result)" | tee -a "$LOG"
