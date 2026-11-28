@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MeowKit per-thread RandomX benchmark. Runs locally in XMRig stress mode;
+# MeowKit per-thread RandomX benchmark. Uses XMRig's offline 10M benchmark;
 # no pool connection or share submission is involved.
 set -Eeuo pipefail
 
@@ -86,18 +86,18 @@ BEST_HPS=0
 for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   OUT="$TMP/xmrig-$threads.log"
   echo "[MeowKit benchmark] Testing $threads threads..." | tee -a "$LOG"
-  "$BIN" --config="$CFG" --stress --threads="$threads" --print-time=1 --no-color >"$OUT" 2>&1 &
+  "$BIN" --config="$CFG" --bench=10M --threads="$threads" --print-time=1 --no-color >"$OUT" 2>&1 &
   CURRENT_PID=$!
 
-  # Wait for XMRig to finish RandomX initialisation and print its first speed row.
+  # Wait for XMRig to finish RandomX dataset initialisation and start hashing.
   ready=0
   for ((waited=0; waited<180; waited++)); do
-    if grep -Eq 'speed 10s/60s/15m[[:space:]]+[0-9]' "$OUT"; then ready=1; break; fi
+    if grep -Eq 'READY threads [0-9]+/[0-9]+' "$OUT"; then ready=1; break; fi
     if ! kill -0 "$CURRENT_PID" 2>/dev/null; then break; fi
     sleep 1
   done
   if (( ! ready )); then
-    echo "$threads threads = FAILED (XMRig did not produce a hashrate report)" | tee -a "$LOG"
+    echo "$threads threads = FAILED (XMRig did not initialise its benchmark backend)" | tee -a "$LOG"
     cat "$OUT" >> "$LOG"
     kill "$CURRENT_PID" 2>/dev/null || true
     wait "$CURRENT_PID" 2>/dev/null || true
