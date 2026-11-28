@@ -121,7 +121,8 @@ for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
     cat "$OUT" >> "$LOG"
     break
   fi
-  printf '%s threads = %s H/s\n' "$threads" "$HPS" | tee -a "$LOG"
+  KHPS=$(awk -v h="$HPS" 'BEGIN { printf "%.3f", h/1000 }')
+  printf '%s threads = %s H/s (%s kH/s)\n' "$threads" "$HPS" "$KHPS" | tee -a "$LOG"
   if awk -v a="$HPS" -v b="$BEST_HPS" 'BEGIN{exit !(a>b)}'; then
     BEST_HPS=$HPS
     BEST_THREADS=$threads
@@ -135,7 +136,8 @@ fi
 
 {
   echo
-  echo "Best result: $BEST_THREADS threads = $BEST_HPS H/s"
+  BEST_KHPS=$(awk -v h="$BEST_HPS" 'BEGIN { printf "%.3f", h/1000 }')
+  echo "Best result: $BEST_THREADS threads = $BEST_HPS H/s ($BEST_KHPS kH/s)"
 } | tee -a "$LOG"
 
 # Persist the winner as the baseline. Existing schedule/VM policies remain
