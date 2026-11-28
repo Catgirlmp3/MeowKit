@@ -30,12 +30,12 @@ Usage: sudo ./meowkit.sh [--install|--repair|--status|--benchmark] [--threads N]
        [--worker-name NAME] [--log-mode normal|errors|none] [--ram-percent N] [--cpu-percent N]
        [--quiet|--verbose] [--vm-mode auto|shared|dedicated]
 
-  --threads N             Use any integer from 1 to the available logical CPUs
+  --threads N             Use a manual count from 1 to available CPUs (skips auto-benchmark)
   --worker-name NAME      Pool worker/rig identity (letters, digits, . _ -)
   --log-mode MODE         normal (journal), errors (stderr only), none (silent)
   --ram-percent N         Huge-page RAM budget, 1-100 (default 75)
-  --cpu-percent N         Baseline CPU allocation, 1-100 (default 75)
-  --vm-mode MODE          auto (adaptive), shared (50% baseline), dedicated
+  --cpu-percent N         Manual baseline CPU allocation, 1-100 (skips auto-benchmark)
+  --vm-mode MODE          auto, shared (50% baseline; skips auto-benchmark), dedicated
   --vm-reduction N        Reduce selected miner threads by N% while any Proxmox guest runs
   --day-percent N         Scheduled-window CPU allocation as % of baseline (1-100)
   --day-start HH:MM       Scheduled-window start (default 08:00)
