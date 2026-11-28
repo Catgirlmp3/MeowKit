@@ -26,6 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           bash tests/resource-watch.sh
+          bash tests/benchmark.sh
       - name: Check installer safety regressions
         shell: bash
         run: |
