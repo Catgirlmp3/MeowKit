@@ -168,11 +168,7 @@ if os.path.isfile(huge):
     fd, tmp = tempfile.mkstemp(prefix=".hugepages.", dir=directory)
     with os.fdopen(fd, "w", encoding="utf-8") as f: f.write("\n".join(lines)+"\n")
     os.chmod(tmp, 0o600); os.replace(tmp, huge)
-result = os.path.join(directory, "benchmark-result.conf")
-fd, tmp = tempfile.mkstemp(prefix=".benchmark-result.", dir=directory)
-with os.fdopen(fd, "w", encoding="utf-8") as f:
-    f.write(f"BEST_THREADS={best}\nBEST_HPS={float(sys.argv[2]) if False else 0}\n")
-os.chmod(tmp, 0o600); os.replace(tmp, result)
+
 PY
 # Store the exact winner in the small result file for the installer/CLI.
 printf 'BEST_THREADS=%s\nBEST_HPS=%s\nLOG_FILE=%s\n' "$BEST_THREADS" "$BEST_HPS" "$LOG" > "$D/benchmark-result.conf"
