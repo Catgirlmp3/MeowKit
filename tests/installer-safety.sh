@@ -49,6 +49,14 @@ grep -Fq 'kMinimumDonateLevel = 0;' "$ROOT/.github/workflows/ci.yml"
 ! grep -Fq 'for _ in {1..18}' "$ROOT/lib/tor.sh"
 grep -Fq 'installation will not wait for Tor' "$ROOT/lib/tor.sh"
 
+# Automatic benchmarking is wired into fresh installs and can be requested manually.
+grep -Fq 'meowkit-benchmark --install --max-threads="$TOTAL_THREADS"' "$ROOT/lib/miner.sh"
+grep -Fq 'install -m 0755 "$ROOT/commands/benchmark.sh" /usr/local/sbin/meowkit-benchmark' "$ROOT/lib/system.sh"
+grep -Fq 'ACTION == benchmark' "$ROOT/meowkit.sh"
+grep -Fq -- '--stress --threads="$threads" --print-time=1' "$ROOT/commands/benchmark.sh"
+grep -Fq 'BEST_THREADS=$threads' "$ROOT/commands/benchmark.sh"
+grep -Fq 'Measured duration per thread count' "$ROOT/commands/benchmark.sh"
+
 # The timer must not pull the miner in, and the watcher must not resurrect it.
 ! grep -Fq 'Wants=meowkit.service' "$ROOT/lib/system.sh"
 grep -Fq 'Miner is not active; leaving it stopped.' "$ROOT/commands/resource-watch.sh"
