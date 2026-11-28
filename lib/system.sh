@@ -72,6 +72,7 @@ configure_resource_manager() {
   begin_step 'Adaptive Proxmox resource manager'
   install -d -m 755 /usr/local/sbin /etc/systemd/system
   install -m 0755 "$ROOT/commands/resource-watch.sh" /usr/local/sbin/meowkit-resource-watch || fail 'Could not install resource watcher.'
+  install -m 0755 "$ROOT/commands/benchmark.sh" /usr/local/sbin/meowkit-benchmark || fail 'Could not install benchmark helper.'
   cat > /etc/systemd/system/meowkit-resource-watch.service <<'EOFSVC'
 [Unit]
 Description=MeowKit adaptive CPU and huge-page resource manager
