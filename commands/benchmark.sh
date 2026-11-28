@@ -10,7 +10,6 @@ LOG_DIR=${MEOWKIT_BENCH_LOG_DIR:-/var/log/meowkit}
 SERVICE=${MEOWKIT_SERVICE:-meowkit.service}
 DURATION=${MEOWKIT_BENCH_DURATION:-60}
 WARMUP=${MEOWKIT_BENCH_WARMUP:-10}
-POLL=${MEOWKIT_BENCH_POLL:-1}
 MODE=apply
 MAX_THREADS=''
 while (($#)); do
@@ -64,12 +63,14 @@ restart_previous() {
     systemctl start "$SERVICE" || echo '[MeowKit benchmark] WARNING: the miner did not restart; inspect systemctl status.' >&2
   fi
 }
-trap restart_previous EXIT INT TERM
+cleanup() { rm -rf -- "$TMP"; restart_previous; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 LOG="$LOG_DIR/benchmark-$STAMP.log"
 TMP=$(mktemp -d "$D/.benchmark.XXXXXX")
-trap 'rm -rf -- "$TMP"; restart_previous' EXIT INT TERM
 {
   echo 'MeowKit Auto-Benchmark'
   echo "Date (UTC): $STAMP"
