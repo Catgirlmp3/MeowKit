@@ -224,8 +224,8 @@ WantedBy=multi-user.target
 EOFUNIT
   chmod 644 "$MEOWKIT_SERVICE"
   systemd-analyze verify "$MEOWKIT_SERVICE" || fail 'systemd rejected the generated service unit.'
-  # Benchmark all usable thread counts on a fresh install. Explicit --threads
-  # and repair runs preserve the operator's saved choice.
+  # Benchmark all usable thread counts on a fresh install. Explicit CPU/thread
+  # limits and repair runs preserve the operator's saved choice.
   if [[ ${REPAIR:-0} != 1 && -z ${THREADS_OVERRIDE:-} && ${CPU_PERCENT_EXPLICIT:-0} != 1 ]]; then
     /usr/local/sbin/meowkit-benchmark --install --max-threads="$TOTAL_THREADS" || fail 'Automatic CPU benchmark failed; refusing to guess a winning thread count.'
     if [[ -r $MEOWKIT_DIR/benchmark-result.conf ]]; then
