@@ -86,7 +86,7 @@ BEST_HPS=0
 for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   OUT="$TMP/xmrig-$threads.log"
   echo "[MeowKit benchmark] Testing $threads threads..." | tee -a "$LOG"
-  "$BIN" --config="$CFG" --stress --threads="$threads" --print-time=1 --no-color --no-title >"$OUT" 2>&1 &
+  "$BIN" --config="$CFG" --stress --threads="$threads" --print-time=1 --no-color >"$OUT" 2>&1 &
   CURRENT_PID=$!
 
   # Wait for XMRig to finish RandomX initialisation and print its first speed row.
