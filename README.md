@@ -86,7 +86,7 @@ Custom mode is genuinely numeric rather than a set of CPU presets. The default s
 
 The 100% profile removes MeowKit's CPU headroom allowance. It can make the guest less responsive and can compete with other VMs or host workloads; use it when maximum mining throughput is the priority.
 
-For a first installation, choose the recommended option unless you have a reason to tune the limits. The baseline CPU allocation defaults to 75%. Guest activity does not overwrite that baseline: the adaptive resource manager applies the configured reduction while Proxmox guests are running, then restores the baseline/schedule when they stop. A VirtualBox guest cannot see other VMs running on its Windows host; use **Shared host (50%)** to choose a lower baseline in that situation.
+For a first installation, choose the automatic benchmark. Its winning thread count becomes the saved baseline. The existing schedule and Proxmox guest policy can still reduce that baseline when configured. A VirtualBox guest cannot see other VMs running on its Windows host, so configure an explicit CPU limit if it shares a host with other workloads.
 
 For a non-interactive installation, use:
 
@@ -220,7 +220,7 @@ The watcher can only detect guests on a Proxmox host where `qm` and/or `pct` are
 
 ### CPU
 
-On a fresh install without an explicit `--threads N`, MeowKit first benchmarks every available thread count from 4 through the detected maximum (or 1 through the maximum on systems with fewer than four CPUs). Each count uses XMRig's offline 10M RandomX benchmark, waits for dataset initialisation, then performs a 10-second warm-up followed by a 60-second measured run. It does not connect to a pool or submit shares. MeowKit selects the highest average rolling hashrate and saves that count as the baseline. This initial benchmark can take several minutes and temporarily places the CPU under sustained load. Explicit `--threads N` or `--cpu-percent N` skips automatic selection and keeps the requested manual CPU limit. Repair preserves the saved winner. Custom mode accepts any whole-number CPU percentage from 1 to 100. CPU detection respects the CPUs available inside the guest. With `--threads N`, MeowKit uses that count and sets `CPUQuota=N×100%`.
+On a fresh install without an explicit `--threads N`, MeowKit first benchmarks every available thread count from 4 through the detected maximum (or 1 through the maximum on systems with fewer than four CPUs). Each count uses XMRig's offline 10M RandomX benchmark, waits for dataset initialisation, then performs a 10-second warm-up followed by a 60-second measured run. It does not connect to a pool or submit shares. MeowKit selects the highest average rolling hashrate and saves that count as the baseline. This initial benchmark can take several minutes and temporarily places the CPU under sustained load. Explicit `--threads N` or `--cpu-percent N` skips automatic selection and keeps the requested manual CPU limit. Repair preserves the saved winner. Use `--cpu-percent N` or `--threads N` when you want to bypass benchmarking and set a manual CPU limit. CPU detection respects the CPUs available inside the guest. With `--threads N`, MeowKit uses that count and sets `CPUQuota=N×100%`.
 
 On a Proxmox host, the adaptive watcher detects running guests and applies the configured VM reduction. A VirtualBox guest on Windows cannot inspect other VMs on the Windows host, so use `--vm-mode shared` to choose a lower baseline when another VM is active.
 
