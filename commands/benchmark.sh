@@ -2,6 +2,7 @@
 # MeowKit per-thread RandomX benchmark. Uses XMRig's offline 10M benchmark;
 # no pool connection or share submission is involved.
 set -Eeuo pipefail
+umask 077
 
 D=${MEOWKIT_DIR:-/etc/meowkit}
 BIN=${MEOWKIT_XMRIG_BIN:-/usr/local/bin/meowkit-xmrig}
@@ -115,7 +116,7 @@ for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   # XMRig's first speed column is its rolling 10-second RandomX hashrate.
   # Average the reports emitted during the measured window to smooth jitter.
   HPS=$(sed -nE 's/.*speed 10s\/60s\/15m[[:space:]]+([0-9]+([.][0-9]+)?)[[:space:]].*/\1/p' "$OUT" |
-    awk -v skip="$BEFORE" 'NR>skip {sum+=$1; n++} END {if(n>=1) printf "%.2f",sum/n; else exit 1}') || HPS=''
+    awk -v skip="$BEFORE" 'NR>skip {sum+=$1; n++} END {if(n>=3) printf "%.2f",sum/n; else exit 1}') || HPS=''
   if [[ ! $HPS =~ ^[0-9]+([.][0-9]+)?$ ]]; then
     echo "$threads threads = FAILED (no usable speed samples)" | tee -a "$LOG"
     cat "$OUT" >> "$LOG"
