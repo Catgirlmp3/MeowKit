@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# MeowKit per-thread RandomX benchmark. Uses XMRig's offline 10M benchmark;
-# no pool connection or share submission is involved.
+# MeowKit per-thread RandomX benchmark using XMRig's finite offline benchmark.
+# Every thread count completes the same 250K-hash workload; no pool is contacted.
 set -Eeuo pipefail
 umask 077
 
@@ -9,15 +9,20 @@ BIN=${MEOWKIT_XMRIG_BIN:-/usr/local/bin/meowkit-xmrig}
 CFG=${MEOWKIT_CONFIG:-$D/config.json}
 LOG_DIR=${MEOWKIT_BENCH_LOG_DIR:-/var/log/meowkit}
 SERVICE=${MEOWKIT_SERVICE:-meowkit.service}
-DURATION=${MEOWKIT_BENCH_DURATION:-60}
-WARMUP=${MEOWKIT_BENCH_WARMUP:-10}
+BENCH_SIZE=250K
+MAX_WAIT=${MEOWKIT_BENCH_TIMEOUT:-900}
 MODE=apply
 MAX_THREADS=''
 while (($#)); do
   case "$1" in
     --install) MODE=install ;;
     --apply) MODE=apply ;;
-    --max-threads) shift; MAX_THREADS=${1:?Missing maximum thread count} ;;
+    --max-threads)
+      shift
+      (($#)) || { echo 'Missing maximum thread count.' >&2; exit 2; }
+      MAX_THREADS=$1
+      ;;
+    --max-threads=*) MAX_THREADS=${1#*=} ;;
     --help|-h)
       echo "Usage: $0 [--install|--apply] [--max-threads N]"
       exit 0 ;;
@@ -26,8 +31,7 @@ while (($#)); do
   shift
 done
 
-[[ $DURATION =~ ^[0-9]+$ ]] && (( DURATION >= 1 && DURATION <= 3600 )) || { echo 'Invalid benchmark duration.' >&2; exit 2; }
-[[ $WARMUP =~ ^[0-9]+$ ]] && (( WARMUP <= 300 )) || { echo 'Invalid benchmark warm-up.' >&2; exit 2; }
+[[ $MAX_WAIT =~ ^[0-9]+$ ]] && (( MAX_WAIT >= 30 && MAX_WAIT <= 7200 )) || { echo 'Invalid benchmark timeout (use 30-7200 seconds).' >&2; exit 2; }
 if [[ $MODE == apply && $EUID -ne 0 ]]; then echo 'Run as root.' >&2; exit 1; fi
 [[ -x $BIN ]] || { echo "XMRig binary not found or not executable: $BIN" >&2; exit 1; }
 [[ -r $CFG ]] || { echo "XMRig configuration not found: $CFG" >&2; exit 1; }
@@ -47,12 +51,20 @@ flock -n 9 || { echo 'Another MeowKit benchmark is already running.' >&2; exit 1
 WAS_ACTIVE=0
 CURRENT_PID=''
 TMP=''
-restart_previous() {
+stop_benchmark_process() {
   if [[ -n $CURRENT_PID ]]; then
-    kill "$CURRENT_PID" 2>/dev/null || true
+    kill -INT "$CURRENT_PID" 2>/dev/null || true
+    for _ in {1..5}; do
+      kill -0 "$CURRENT_PID" 2>/dev/null || break
+      sleep 0.2
+    done
+    kill -TERM "$CURRENT_PID" 2>/dev/null || true
     wait "$CURRENT_PID" 2>/dev/null || true
     CURRENT_PID=''
   fi
+}
+restart_previous() {
+  stop_benchmark_process
   if (( WAS_ACTIVE )); then
     echo '[MeowKit benchmark] Restoring the previously running miner.'
     systemctl start "$SERVICE" || echo '[MeowKit benchmark] WARNING: the miner did not restart; inspect systemctl status.' >&2
@@ -77,51 +89,56 @@ TMP=$(mktemp -d "$D/.benchmark.XXXXXX")
   echo "Date (UTC): $STAMP"
   echo "CPU: $(awk -F: '/model name/ {sub(/^[[:space:]]+/,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null || echo unknown)"
   echo "Maximum available threads: $MAX_THREADS"
-  echo "Warm-up: ${WARMUP}s"
-  echo "Measured duration per thread count: ${DURATION}s"
+  echo "Offline benchmark workload: $BENCH_SIZE hashes per thread count"
+  echo "Maximum wait per thread count: ${MAX_WAIT}s"
+  echo 'Measurement: XMRig-reported completed benchmark average; dataset initialisation is excluded.'
+  echo 'Network: offline; no mining pool connection or share submission.'
   echo
 } | tee "$LOG"
 
 BEST_THREADS=0
 BEST_HPS=0
+FAILED=0
 for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   OUT="$TMP/xmrig-$threads.log"
   echo "[MeowKit benchmark] Testing $threads threads..." | tee -a "$LOG"
-  "$BIN" --config="$CFG" --bench=10M --threads="$threads" --print-time=1 --no-color >"$OUT" 2>&1 &
+  "$BIN" --config="$CFG" --bench="$BENCH_SIZE" --threads="$threads" --no-color >"$OUT" 2>&1 &
   CURRENT_PID=$!
 
-  # Wait for XMRig to finish RandomX dataset initialisation and start hashing.
-  ready=0
-  for ((waited=0; waited<180; waited++)); do
-    if grep -Eq 'READY threads [0-9]+/[0-9]+' "$OUT"; then ready=1; break; fi
+  # Offline benchmark mode prints this only after all requested hashes finish.
+  # Do not infer readiness from a backend-specific READY log line.
+  FINISHED=0
+  for ((waited=0; waited<MAX_WAIT; waited++)); do
+    if grep -Fq 'benchmark finished in ' "$OUT"; then FINISHED=1; break; fi
     if ! kill -0 "$CURRENT_PID" 2>/dev/null; then break; fi
     sleep 1
   done
-  if (( ! ready )); then
-    echo "$threads threads = FAILED (XMRig did not initialise its benchmark backend)" | tee -a "$LOG"
+
+  if (( ! FINISHED )); then
+    if kill -0 "$CURRENT_PID" 2>/dev/null; then
+      REASON="timed out after ${MAX_WAIT}s before the offline benchmark completed"
+    else
+      REASON='XMRig exited before reporting a completed benchmark'
+    fi
+    echo "$threads threads = FAILED ($REASON)" | tee -a "$LOG"
+    stop_benchmark_process
     cat "$OUT" >> "$LOG"
-    kill "$CURRENT_PID" 2>/dev/null || true
-    wait "$CURRENT_PID" 2>/dev/null || true
-    CURRENT_PID=''
+    FAILED=1
     break
   fi
 
-  (( WARMUP > 0 )) && sleep "$WARMUP"
-  BEFORE=$(grep -Ec 'speed 10s/60s/15m[[:space:]]+[0-9]' "$OUT" || true)
-  sleep "$DURATION"
-  kill "$CURRENT_PID" 2>/dev/null || true
-  wait "$CURRENT_PID" 2>/dev/null || true
-  CURRENT_PID=''
+  # XMRig v6.26.0 reports the completed workload's elapsed-time average:
+  # "benchmark finished in 62.500 seconds (4000.0 h/s) hash sum = ..."
+  HPS=$(sed -nE 's/.*benchmark finished in [0-9]+([.][0-9]+)? seconds \(([0-9]+([.][0-9]+)?) h\/s\).*/\2/p' "$OUT" | tail -n 1)
+  stop_benchmark_process
+  cat "$OUT" >> "$LOG"
 
-  # XMRig's first speed column is its rolling 10-second RandomX hashrate.
-  # Average the reports emitted during the measured window to smooth jitter.
-  HPS=$(sed -nE 's/.*speed 10s\/60s\/15m[[:space:]]+([0-9]+([.][0-9]+)?)[[:space:]].*/\1/p' "$OUT" |
-    awk -v skip="$BEFORE" 'NR>skip {sum+=$1; n++} END {if(n>=3) printf "%.2f",sum/n; else exit 1}') || HPS=''
-  if [[ ! $HPS =~ ^[0-9]+([.][0-9]+)?$ ]]; then
-    echo "$threads threads = FAILED (no usable speed samples)" | tee -a "$LOG"
-    cat "$OUT" >> "$LOG"
+  if [[ ! $HPS =~ ^[0-9]+([.][0-9]+)?$ ]] || ! awk -v h="$HPS" 'BEGIN { exit !(h > 0) }'; then
+    echo "$threads threads = FAILED (could not parse XMRig's completed benchmark result)" | tee -a "$LOG"
+    FAILED=1
     break
   fi
+
   KHPS=$(awk -v h="$HPS" 'BEGIN { printf "%.3f", h/1000 }')
   printf '%s threads = %s H/s (%s kH/s)\n' "$threads" "$HPS" "$KHPS" | tee -a "$LOG"
   if awk -v a="$HPS" -v b="$BEST_HPS" 'BEGIN{exit !(a>b)}'; then
@@ -130,8 +147,9 @@ for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   fi
 done
 
-if (( BEST_THREADS < 1 )); then
-  echo '[MeowKit benchmark] No successful thread-count tests; existing configuration was left unchanged.' | tee -a "$LOG"
+# Never apply a partial result: every requested thread count must complete.
+if (( FAILED || BEST_THREADS < 1 )); then
+  echo '[MeowKit benchmark] At least one test failed; existing configuration was left unchanged.' | tee -a "$LOG"
   exit 1
 fi
 
@@ -172,9 +190,7 @@ if os.path.isfile(huge):
     fd, tmp = tempfile.mkstemp(prefix=".hugepages.", dir=directory)
     with os.fdopen(fd, "w", encoding="utf-8") as f: f.write("\n".join(lines)+"\n")
     os.chmod(tmp, 0o600); os.replace(tmp, huge)
-
 PY
-# Store the exact winner in the small result file for the installer/CLI.
 printf 'BEST_THREADS=%s\nBEST_HPS=%s\nLOG_FILE=%s\n' "$BEST_THREADS" "$BEST_HPS" "$LOG" > "$D/benchmark-result.conf"
 chmod 600 "$D/benchmark-result.conf"
 
