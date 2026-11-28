@@ -44,12 +44,6 @@ exec 9>"$D/.benchmark.lock"
 flock -n 9 || { echo 'Another MeowKit benchmark is already running.' >&2; exit 1; }
 
 WAS_ACTIVE=0
-if [[ $MODE == apply ]] && command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$SERVICE"; then
-  WAS_ACTIVE=1
-  echo '[MeowKit benchmark] Stopping the miner temporarily.'
-  systemctl stop "$SERVICE"
-fi
-
 CURRENT_PID=''
 TMP=''
 restart_previous() {
@@ -67,6 +61,12 @@ cleanup() { [[ -z $TMP ]] || rm -rf -- "$TMP"; restart_previous; }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+if [[ $MODE == apply ]] && command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$SERVICE"; then
+  WAS_ACTIVE=1
+  echo '[MeowKit benchmark] Stopping the miner temporarily.'
+  systemctl stop "$SERVICE"
+fi
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 LOG="$LOG_DIR/benchmark-$STAMP.log"
