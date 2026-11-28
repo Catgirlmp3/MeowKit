@@ -197,7 +197,9 @@ Run these from the MeowKit repository directory unless the command is a standard
 
 | Task | Command |
 |---|---|
-| Show MeowKit status | `sudo ./meowkit.sh --status` |\n| Re-run the CPU thread benchmark | `sudo ./meowkit.sh --benchmark` |\n| View benchmark logs | `sudo ls -lt /var/log/meowkit/` |
+| Show MeowKit status | `sudo ./meowkit.sh --status` |
+| Re-run the CPU thread benchmark | `sudo ./meowkit.sh --benchmark` |
+| View benchmark logs | `sudo ls -lt /var/log/meowkit/` |
 | Repair the installation | `sudo ./meowkit.sh --repair --verbose` |
 | Start the service | `sudo systemctl start meowkit.service` |
 | Stop the service | `sudo systemctl stop meowkit.service` |
