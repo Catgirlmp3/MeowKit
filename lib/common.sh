@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 MEOWKIT_VERSION='2.1.0'
 MEOWKIT_DIR='/etc/meowkit'
-MEOWKIT_BIN='/usr/local/bin/meowkit-xmrig'
+MEOWKIT_BIN='/usr/local/lib/meowkit/xmrig'
 MEOWKIT_SERVICE='/etc/systemd/system/meowkit.service'
 WORKDIR=''
 CURRENT_STEP='startup'
