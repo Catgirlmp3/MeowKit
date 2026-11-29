@@ -57,6 +57,7 @@ grep -Fq -- '--bench="$BENCH_SIZE" --threads="$threads"' "$ROOT/commands/benchma
 grep -Fq "benchmark finished in " "$ROOT/commands/benchmark.sh"
 grep -Fq 'At least one test failed; existing configuration was left unchanged.' "$ROOT/commands/benchmark.sh"
 grep -Fq -- '--max-threads=*) MAX_THREADS=' "$ROOT/commands/benchmark.sh"
+grep -Fq 'BIN=${MEOWKIT_XMRIG_BIN:-/usr/local/lib/meowkit/xmrig}' "$ROOT/commands/benchmark.sh"
 
 # The timer must not pull the miner in, and the watcher must not resurrect it.
 ! grep -Fq 'Wants=meowkit.service' "$ROOT/lib/system.sh"
