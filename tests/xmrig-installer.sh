@@ -46,7 +46,7 @@ curl() {
 setup_case() {
   local name=$1
   ROOT="$TMP/root-$name"
-  MEOWKIT_BIN="$TMP/bin-$name/meowkit-xmrig"
+  MEOWKIT_BIN="$TMP/bin-$name/xmrig"
   mkdir -p "$ROOT" "$(dirname "$MEOWKIT_BIN")"
   REPAIR=0
   CURL_TRACE=()
