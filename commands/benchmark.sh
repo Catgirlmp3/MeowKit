@@ -5,7 +5,7 @@ set -Eeuo pipefail
 umask 077
 
 D=${MEOWKIT_DIR:-/etc/meowkit}
-BIN=${MEOWKIT_XMRIG_BIN:-/usr/local/bin/meowkit-xmrig}
+BIN=${MEOWKIT_XMRIG_BIN:-/usr/local/lib/meowkit/xmrig}
 CFG=${MEOWKIT_CONFIG:-$D/config.json}
 LOG_DIR=${MEOWKIT_BENCH_LOG_DIR:-/var/log/meowkit}
 SERVICE=${MEOWKIT_SERVICE:-meowkit.service}
