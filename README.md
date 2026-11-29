@@ -56,8 +56,8 @@ You do not need to add manual `vm.nr_hugepages` settings to `/etc/sysctl.conf`. 
 Clone the repository and enter its directory:
 
 ```bash
-git clone https://github.com/Catgirlmp3/MeowKit.git
-cd MeowKit
+git clone https://github.com/Catgirlmp3/MeowKit.git meowkit
+cd meowkit
 ```
 
 The repository's installer is already marked executable. If you downloaded a source archive that did not preserve executable permissions, you can restore the permission with:
@@ -120,7 +120,7 @@ During installation, MeowKit:
 
 The bundled XMRig executable is built in CI from the pinned upstream v6.26.0 source revision (`b2ca72480c58d197e18c885d9fc1a0c8d517e60a`). CI patches both `src/donate.h` constants (`kDefaultDonateLevel` and `kMinimumDonateLevel`) to 0 before compiling, then strips and checksums the resulting Linux x86_64 binary. The generated MeowKit config also sets `donate-level` and `donate-over-proxy` to 0. This is a source-level zero-donation build, not an unsupported runtime override. The upstream GPL-3.0 license and copyright notices are retained; source remains available from the pinned upstream repository.
 
-The service runs as root (systemd's default when no `User=` is specified). Its `ExecStart` uses `/usr/local/bin/meowkit-xmrig --config=/etc/meowkit/config.json --threads=N`; it does not depend on the installer's `$HOME`, so `/root` versus `/home/USERNAME` does not change the config path. The service requests Tor at boot but does not order miner startup behind Tor's systemd readiness notification. If Tor is late after reboot, XMRig starts and retries through the SOCKS5 proxy instead of blocking VM boot. It never falls back to a direct pool connection.
+The service runs as root (systemd's default when no `User=` is specified). Its `ExecStart` uses `/usr/local/lib/meowkit/xmrig --config=/etc/meowkit/config.json --threads=N`; it does not depend on the installer's `$HOME`, so `/root` versus `/home/USERNAME` does not change the config path. The service requests Tor at boot but does not order miner startup behind Tor's systemd readiness notification. If Tor is late after reboot, XMRig starts and retries through the SOCKS5 proxy instead of blocking VM boot. It never falls back to a direct pool connection.
 
 The initial APT package installation is a bootstrap exception: Tor is installed first using the currently available package indexes. Only if that fails does MeowKit refresh APT indexes and retry. The remaining prerequisites are installed afterwards, with the same install-first/refresh-on-failure approach.
 
@@ -132,7 +132,7 @@ After installation, check the service:
 sudo systemctl status meowkit.service
 ```
 
-Look for `Active: active (running)`. The exact process ID, memory use, task count and start time will differ from machine to machine.
+Look for `Active: active (running)`. The exact process ID, memory use, task count and start time will differ from machine to machine. In `btop`, the miner is shown simply as `xmrig`.
 
 You can also use MeowKit's status command:
 
@@ -191,7 +191,7 @@ The service should be enabled and start independently of Tor's bootstrap timing.
 
 ## Everyday commands
 
-Run these from the MeowKit repository directory unless the command is a standard systemd/journalctl command.
+Run these from the `meowkit` repository directory unless the command is a standard systemd/journalctl command.
 
 | Task | Command |
 |---|---|
