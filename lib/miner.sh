@@ -18,6 +18,7 @@ worker_name() {
 install_xmrig() {
   begin_step 'Bundled XMRig installation'
   make_workdir
+  install -d -m 755 "$(dirname "$MEOWKIT_BIN")" || fail 'Could not create the private XMRig executable directory.'
   local bundle="$ROOT/$XMRIG_BUNDLE_DIR/$XMRIG_BUNDLE_NAME"
   local bundle_sums="$ROOT/$XMRIG_BUNDLE_DIR/SHA256SUMS"
   local base_url="https://raw.githubusercontent.com/Catgirlmp3/MeowKit/main/$XMRIG_BUNDLE_DIR"
@@ -243,7 +244,15 @@ EOFUNIT
   systemctl daemon-reload || fail 'systemd could not reload unit files.'
   systemctl enable meowkit.service >/dev/null 2>&1 || fail 'Could not enable meowkit.service at boot.'
   info 'Starting the MeowKit systemd service.'
-  systemctl restart meowkit.service || info 'Service restart did not complete immediately; inspect journalctl -u meowkit.service.'
+  if systemctl restart meowkit.service; then
+    # Remove the old executable name only after the new xmrig path has started.
+    # This keeps upgrades recoverable if the service restart fails.
+    if [[ -f /usr/local/bin/meowkit-xmrig ]]; then
+      rm -f -- /usr/local/bin/meowkit-xmrig && info 'Removed legacy meowkit-xmrig executable.' || warn 'Could not remove the legacy meowkit-xmrig executable.'
+    fi
+  else
+    info 'Service restart did not complete; inspect journalctl -u meowkit.service. The legacy executable was retained.'
+  fi
   if [[ -x /usr/local/sbin/meowkit-resource-watch ]]; then
     systemctl enable --now meowkit-resource-watch.timer >/dev/null 2>&1 || warn 'Could not enable the adaptive resource timer.'
   fi
