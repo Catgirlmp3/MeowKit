@@ -245,10 +245,10 @@ EOFUNIT
   systemctl enable meowkit.service >/dev/null 2>&1 || fail 'Could not enable meowkit.service at boot.'
   info 'Starting the MeowKit systemd service.'
   if systemctl restart meowkit.service; then
-    # Remove the old executable name only after the new xmrig path has started.
-    # This keeps upgrades recoverable if the service restart fails.
-    if [[ -f /usr/local/bin/meowkit-xmrig ]]; then
-      rm -f -- /usr/local/bin/meowkit-xmrig && info 'Removed legacy meowkit-xmrig executable.' || warn 'Could not remove the legacy meowkit-xmrig executable.'
+    # Keep the legacy path for scripts or operator workflows that may still
+    # invoke it directly. The managed service itself now executes /usr/local/lib/meowkit/xmrig.
+    if [[ -e /usr/local/bin/meowkit-xmrig ]]; then
+      info 'Legacy meowkit-xmrig path retained for backward compatibility; service now runs xmrig.'
     fi
   else
     info 'Service restart did not complete; inspect journalctl -u meowkit.service. The legacy executable was retained.'
