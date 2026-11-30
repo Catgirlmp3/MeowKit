@@ -3,8 +3,10 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Tor must be both ordered before the miner and verified before ExecStart.
-grep -Fq 'After=network-online.target' "$ROOT/lib/miner.sh"
-! grep -Fq 'After=network-online.target ${TOR_UNIT}' "$ROOT/lib/miner.sh"
+grep -Fq 'After=network-online.target ${TOR_UNIT}' "$ROOT/lib/miner.sh"
+grep -Fq 'systemctl restart --no-block meowkit.service' "$ROOT/lib/miner.sh"
+grep -Fq 'systemctl show -p ActiveState --value meowkit.service' "$ROOT/lib/miner.sh"
+grep -Fq 'while (( elapsed <= 480 ))' "$ROOT/lib/miner.sh"
 grep -Fq 'ExecStartPre=/usr/local/sbin/meowkit-tor-check' "$ROOT/lib/miner.sh"
 # Runtime Tor preflight must retry slow circuits and have enough systemd startup time.
 grep -Fq 'max_attempts=8' "$ROOT/lib/miner.sh"
@@ -109,7 +111,7 @@ grep -Fq '[2] Recommended — 75% baseline CPU' "$ROOT/meowkit.sh"
 grep -Fq '[3] Shared host — 50% baseline CPU' "$ROOT/meowkit.sh"
 grep -Fq '[4] Maximum — 100% baseline CPU' "$ROOT/meowkit.sh"
 grep -Fq '[5] Custom — enter your own CPU, RAM, schedule and VM settings' "$ROOT/meowkit.sh"
-grep -Fq 'progress_init 8' "$ROOT/lib/miner.sh"
+grep -Fq 'progress_init 9' "$ROOT/lib/miner.sh"
 grep -Fq 'All installation stages completed' "$ROOT/lib/common.sh"
 grep -Fq 'Testing %s threads — elapsed %ss' "$ROOT/commands/benchmark.sh"
 grep -Fq 'mining is NOT running' "$ROOT/lib/miner.sh"
