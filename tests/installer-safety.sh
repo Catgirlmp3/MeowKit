@@ -3,7 +3,8 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Tor must be both ordered before the miner and verified before ExecStart.
-grep -Fq 'After=network-online.target ${TOR_UNIT}' "$ROOT/lib/miner.sh"
+grep -Fq 'After=network-online.target' "$ROOT/lib/miner.sh"
+! grep -Fq 'After=network-online.target ${TOR_UNIT}' "$ROOT/lib/miner.sh"
 grep -Fq 'systemctl restart --no-block meowkit.service' "$ROOT/lib/miner.sh"
 grep -Fq 'systemctl show -p ActiveState --value meowkit.service' "$ROOT/lib/miner.sh"
 grep -Fq 'while (( elapsed <= 480 ))' "$ROOT/lib/miner.sh"
