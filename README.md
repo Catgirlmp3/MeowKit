@@ -77,10 +77,15 @@ sudo ./meowkit.sh
 The menu offers:
 
 1. **Automatic CPU benchmark** — tests thread counts from 4 through the maximum available and selects the measured winner.
-2. **Custom** — choose the huge-page RAM budget, worker name, time-based schedule and Proxmox VM reduction policy.
-3. **Repair installation** — restores managed components while preserving the saved worker name and selected benchmark result.
-4. **Uninstall MeowKit** — removes the managed miner, watcher, benchmark helper and services.
-5. **Exit** — leaves the system unchanged.
+2. **Recommended** — uses a 75% baseline CPU allocation.
+3. **Shared host** — uses a 50% baseline CPU allocation for a machine sharing resources with other workloads.
+4. **Maximum** — uses a 100% baseline CPU allocation.
+5. **Custom** — choose CPU and huge-page RAM budgets, worker name, time-based schedule and Proxmox VM reduction policy.
+6. **Repair installation** — restores managed components while preserving the saved worker name and selected benchmark result.
+7. **Uninstall MeowKit** — removes the managed miner, watcher, benchmark helper and services.
+8. **Exit** — leaves the system unchanged.
+
+The installer prints a stage-based progress bar as each operation completes. Long benchmark runs show the current thread count and elapsed time every five seconds; the benchmark percentage advances only when a complete test has passed validation. A failed systemd start is reported explicitly and is not described as a running miner.
 
 Custom mode is genuinely numeric rather than a set of CPU presets. The default schedule is 08:00–16:00 at 40% of the configured baseline thread count, with the baseline allocation outside that window. The default VM policy reduces the currently selected mining thread count by 50% whenever any Proxmox VM or LXC container is running.
 
