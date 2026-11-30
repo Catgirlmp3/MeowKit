@@ -250,7 +250,8 @@ EOFUNIT
   local service_start_log="$WORKDIR/service-start.log" restart_pid elapsed=0
   systemctl restart meowkit.service >"$service_start_log" 2>&1 &
   restart_pid=$!
-  while kill -0 "$restart_pid" 2>/dev/null; do
+  while kill -0 "$restart_pid" 2>/dev/null &&
+        [[ $(ps -o stat= -p "$restart_pid" 2>/dev/null) != Z* ]]; do
     sleep 5
     elapsed=$((elapsed + 5))
     progress_render "Systemd is still starting the miner (${elapsed}s elapsed)"
