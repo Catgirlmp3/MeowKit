@@ -175,8 +175,13 @@ EOFJSON
   fi
 
 
-  local hp_pre=''
-  if [[ -x /usr/local/sbin/meowkit-hugepages ]]; then hp_pre='ExecStartPre=-/usr/local/sbin/meowkit-hugepages'; else warn 'Huge-page helper unavailable; service will use kernel defaults.'; fi
+  # Huge pages are prepared once by resource-watch --prepare and adjusted by
+  # its timer. Do not run the allocator as ExecStartPre: it performs memory
+  # compaction/allocation and can hold systemd in activating on a busy Proxmox
+  # host. XMRig can start with ordinary pages and use huge pages when available.
+  if [[ ! -x /usr/local/sbin/meowkit-hugepages ]]; then
+    warn 'Huge-page helper unavailable; XMRig will use kernel defaults.'
+  fi
 
   # A previous failed/manual install may have left systemd's standard
   # mask symlink here. Remove only that exact /dev/null mask; never follow or
@@ -200,9 +205,9 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-# Tor preflight (195s worst case) plus bounded huge-page preparation (up to 210s worst case).
-TimeoutStartSec=480
-${hp_pre}
+# Tor preflight remains fail-closed; huge-page allocation is deliberately not
+# part of service startup so it cannot delay XMRig launch.
+TimeoutStartSec=120
 ExecStartPre=/usr/local/sbin/meowkit-tor-check
 EnvironmentFile=${MEOWKIT_DIR}/runtime.env
 ExecStart=${MEOWKIT_BIN} --config=${MEOWKIT_DIR}/config.json --threads=\${MEOWKIT_THREADS}
