@@ -195,7 +195,7 @@ EOFJSON
 [Unit]
 Description=MeowKit Background Workload
 Wants=network-online.target ${TOR_UNIT}
-After=network-online.target
+After=network-online.target ${TOR_UNIT}
 StartLimitIntervalSec=0
 
 [Service]
@@ -247,16 +247,35 @@ EOFUNIT
   PROGRESS_CURRENT='Systemd service startup'
   progress_render 'Waiting for systemd service startup'
   info 'Starting the MeowKit systemd service.'
-  local service_start_log="$WORKDIR/service-start.log" restart_pid elapsed=0
-  systemctl restart meowkit.service >"$service_start_log" 2>&1 &
-  restart_pid=$!
-  while kill -0 "$restart_pid" 2>/dev/null &&
-        [[ $(ps -o stat= -p "$restart_pid" 2>/dev/null) != Z* ]]; do
-    sleep 5
-    elapsed=$((elapsed + 5))
-    progress_render "Systemd is still starting the miner (${elapsed}s elapsed)"
-  done
-  if wait "$restart_pid" && systemctl is-active --quiet meowkit.service; then
+  local service_start_log="$WORKDIR/service-start.log" elapsed=0 state substate job
+  # Queue the restart without making this shell block inside systemctl.
+  # Poll systemd's unit/job state directly so progress remains responsive and
+  # startup is bounded by the same TimeoutStartSec configured in the unit.
+  if ! systemctl restart --no-block meowkit.service >"$service_start_log" 2>&1; then
+    SERVICE_START_FAILED=1
+  else
+    SERVICE_START_FAILED=0
+    while (( elapsed <= 480 )); do
+      state=$(systemctl show -p ActiveState --value meowkit.service 2>/dev/null || printf unknown)
+      substate=$(systemctl show -p SubState --value meowkit.service 2>/dev/null || printf unknown)
+      job=$(systemctl show -p Job --value meowkit.service 2>/dev/null || printf 0)
+      if [[ $state == active && ( $job == 0 || -z $job ) ]]; then
+        break
+      fi
+      if [[ $state == failed ]]; then
+        SERVICE_START_FAILED=1
+        break
+      fi
+      if (( elapsed >= 480 )); then
+        SERVICE_START_FAILED=1
+        break
+      fi
+      progress_render "Systemd: ${state}/${substate}; waiting for miner (${elapsed}s/480s)"
+      sleep 5
+      elapsed=$((elapsed + 5))
+    done
+  fi
+  if (( SERVICE_START_FAILED == 0 )) && systemctl is-active --quiet meowkit.service; then
     SERVICE_START_FAILED=0
     # Keep the legacy path for scripts or operator workflows that may still
     # invoke it directly. The managed service itself now executes /usr/local/lib/meowkit/xmrig.
@@ -265,9 +284,11 @@ EOFUNIT
     fi
   else
     SERVICE_START_FAILED=1
-    progress_fail 'systemd could not start meowkit.service; mining is not running'
+    progress_fail "systemd could not start meowkit.service after ${elapsed}s; mining is not running"
     [[ -s $service_start_log ]] && cat "$service_start_log" >&2
-    warn 'Service restart failed. The repair/install tasks continue, but mining is NOT running. Inspect: journalctl -u meowkit.service -n 100 --no-pager'
+    systemctl status meowkit.service --no-pager -l >&2 || true
+    journalctl -u meowkit.service -n 60 --no-pager >&2 || true
+    warn 'Service restart failed. The repair/install tasks continue, but mining is NOT running. The systemd status and recent journal are shown above.'
     info 'The legacy executable was retained.'
   fi
   if [[ -x /usr/local/sbin/meowkit-resource-watch ]]; then
