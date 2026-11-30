@@ -48,6 +48,7 @@ grep -Fq 'kDefaultDonateLevel = 0;' "$ROOT/.github/workflows/ci.yml"
 grep -Fq 'kMinimumDonateLevel = 0;' "$ROOT/.github/workflows/ci.yml"
 ! grep -Fq 'for _ in {1..18}' "$ROOT/lib/tor.sh"
 grep -Fq 'installation will not wait for Tor' "$ROOT/lib/tor.sh"
+grep -Fq 'runuser -u debian-tor -- tor --verify-config' "$ROOT/lib/tor.sh"
 
 # Automatic benchmarking is wired into fresh installs and can be requested manually.
 grep -Fq 'meowkit-benchmark --install --max-threads="$TOTAL_THREADS"' "$ROOT/lib/miner.sh"
