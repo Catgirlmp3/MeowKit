@@ -245,13 +245,17 @@ EOFUNIT
   systemctl enable meowkit.service >/dev/null 2>&1 || fail 'Could not enable meowkit.service at boot.'
   info 'Starting the MeowKit systemd service.'
   if systemctl restart meowkit.service; then
+    SERVICE_START_FAILED=0
     # Keep the legacy path for scripts or operator workflows that may still
     # invoke it directly. The managed service itself now executes /usr/local/lib/meowkit/xmrig.
     if [[ -e /usr/local/bin/meowkit-xmrig ]]; then
       info 'Legacy meowkit-xmrig path retained for backward compatibility; service now runs xmrig.'
     fi
   else
-    info 'Service restart did not complete; inspect journalctl -u meowkit.service. The legacy executable was retained.'
+    SERVICE_START_FAILED=1
+    progress_fail 'systemd could not start meowkit.service; mining is not running'
+    warn 'Service restart failed. The repair/install tasks continue, but mining is NOT running. Inspect: journalctl -u meowkit.service -n 100 --no-pager'
+    info 'The legacy executable was retained.'
   fi
   if [[ -x /usr/local/sbin/meowkit-resource-watch ]]; then
     systemctl enable --now meowkit-resource-watch.timer >/dev/null 2>&1 || warn 'Could not enable the adaptive resource timer.'
@@ -259,6 +263,7 @@ EOFUNIT
 }
 
 run_install() {
+  progress_init 8
   CURRENT_STEP=preflight
   # Only require commands available on a minimal Debian/Ubuntu base install
   # before bootstrapping. python3/curl/tar/gzip are installed by bootstrap_tor.
@@ -275,6 +280,11 @@ run_install() {
   configure_resource_manager
   install_xmrig
   write_configuration
-  info "Installed meowkit.service; worker ${RIG_NAME}; ${THREADS}/${TOTAL_THREADS} available CPU threads; CPUQuota=${CPU_QUOTA}%."
+  progress_finish
+  if [[ ${SERVICE_START_FAILED:-0} == 1 ]]; then
+    warn "MeowKit files are installed for worker ${RIG_NAME}, but meowkit.service is FAILED. Do not treat this as a running miner."
+  else
+    info "Installed meowkit.service; worker ${RIG_NAME}; ${THREADS}/${TOTAL_THREADS} available CPU threads; CPUQuota=${CPU_QUOTA}%."
+  fi
   info 'Tor is a runtime dependency only: a slow Tor bootstrap will not block VM boot.'
 }
