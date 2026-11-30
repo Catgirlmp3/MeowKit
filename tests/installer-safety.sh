@@ -103,3 +103,13 @@ grep -Fq 'timeout --signal=TERM --kill-after=2s 8s' "$ROOT/commands/hugepages.sh
 grep -Fq 'ONE_GB=0' "$ROOT/commands/hugepages.sh"
 grep -Fq 'if (( TARGET_MB >= 2600 && ACTUAL1 >= 1 )); then ONE_GB=1; fi' "$ROOT/commands/hugepages.sh"
 ! grep -Fq ' > "$HP1"' "$ROOT/commands/hugepages.sh"
+
+# The autobench installer retains the previous CPU profile choices and adds progress feedback.
+grep -Fq '[2] Recommended — 75% baseline CPU' "$ROOT/meowkit.sh"
+grep -Fq '[3] Shared host — 50% baseline CPU' "$ROOT/meowkit.sh"
+grep -Fq '[4] Maximum — 100% baseline CPU' "$ROOT/meowkit.sh"
+grep -Fq '[5] Custom — enter your own CPU, RAM, schedule and VM settings' "$ROOT/meowkit.sh"
+grep -Fq 'progress_init 8' "$ROOT/lib/miner.sh"
+grep -Fq 'All installation stages completed' "$ROOT/lib/common.sh"
+grep -Fq 'Testing %s threads — elapsed %ss' "$ROOT/commands/benchmark.sh"
+grep -Fq 'mining is NOT running' "$ROOT/lib/miner.sh"
