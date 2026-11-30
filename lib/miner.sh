@@ -207,7 +207,7 @@ StartLimitIntervalSec=0
 Type=simple
 # Tor preflight remains fail-closed; huge-page allocation is deliberately not
 # part of service startup so it cannot delay XMRig launch.
-TimeoutStartSec=120
+TimeoutStartSec=240
 ExecStartPre=/usr/local/sbin/meowkit-tor-check
 EnvironmentFile=${MEOWKIT_DIR}/runtime.env
 ExecStart=${MEOWKIT_BIN} --config=${MEOWKIT_DIR}/config.json --threads=\${MEOWKIT_THREADS}
