@@ -92,23 +92,32 @@ show_menu() {
 │          MoneroOcean · XMRig · Tor         │
 ╰────────────────────────────────────────────╯
 
-  [1] Automatic CPU benchmark — select the fastest thread count
-  [2] Custom — RAM, schedule and VM settings
-  [3] Repair installation
-  [4] Uninstall MeowKit
-  [5] Exit
+  [1] Automatic CPU benchmark — test every thread count and select the fastest
+  [2] Recommended — 75% baseline CPU
+  [3] Shared host — 50% baseline CPU
+  [4] Maximum — 100% baseline CPU
+  [5] Custom — enter your own CPU, RAM, schedule and VM settings
+  [6] Repair installation
+  [7] Uninstall MeowKit
+  [8] Exit
 TXT
   printf '\n  Log mode: 1) normal  2) errors only  3) none\n\n'
 }
 
 if [[ $ACTION == install && -t 0 && -z ${MEOWKIT_NONINTERACTIVE:-} ]]; then
   show_menu
-  read -r -p '  Choose [1-5]: ' choice
+  read -r -p '  Choose [1-8]: ' choice
   case "$choice" in
     1) CPU_PERCENT=100; CPU_PERCENT_EXPLICIT=0; VM_MODE=dedicated ;;
-    2)
+    2) CPU_PERCENT=75; CPU_PERCENT_EXPLICIT=1; VM_MODE=dedicated ;;
+    3) CPU_PERCENT=50; CPU_PERCENT_EXPLICIT=1; VM_MODE=shared ;;
+    4) CPU_PERCENT=100; CPU_PERCENT_EXPLICIT=1; VM_MODE=dedicated ;;
+    5)
       WORKER_NAME_PROMPTED=1
-      CPU_PERCENT=100; CPU_PERCENT_EXPLICIT=0; VM_MODE=dedicated
+      read -r -p '  Baseline CPU allocation % [75] (1-100): ' CUSTOM_CPU
+      CPU_PERCENT=${CUSTOM_CPU:-75}
+      [[ $CPU_PERCENT =~ ^[0-9]+$ ]] && ((CPU_PERCENT>=1 && CPU_PERCENT<=100)) || fail 'CPU allocation must be 1-100%.'
+      CPU_PERCENT_EXPLICIT=1; VM_MODE=dedicated
       read -r -p '  Huge-page RAM budget % [75] (1-100): ' CUSTOM_RAM
       RAM_PERCENT=${CUSTOM_RAM:-75}
       [[ $RAM_PERCENT =~ ^[0-9]+$ ]] && ((RAM_PERCENT>=1 && RAM_PERCENT<=100)) || fail 'Huge-page RAM budget must be 1-100%.'
@@ -134,9 +143,9 @@ if [[ $ACTION == install && -t 0 && -z ${MEOWKIT_NONINTERACTIVE:-} ]]; then
       VM_CPU_REDUCTION_PERCENT=${CUSTOM_VM:-50}
       [[ $VM_CPU_REDUCTION_PERCENT =~ ^[0-9]+$ ]] && ((VM_CPU_REDUCTION_PERCENT>=0 && VM_CPU_REDUCTION_PERCENT<=90)) || fail 'VM reduction must be 0-90%.'
       ;;
-    3) ACTION=repair ;;
-    4) read -r -p '  Remove MeowKit? [y/N]: ' confirm; [[ ${confirm,,} == y ]] || exit 0; "$ROOT/commands/uninstall.sh"; exit $? ;;
-    5) exit 0 ;;
+    6) ACTION=repair ;;
+    7) read -r -p '  Remove MeowKit? [y/N]: ' confirm; [[ ${confirm,,} == y ]] || exit 0; "$ROOT/commands/uninstall.sh"; exit $? ;;
+    8) exit 0 ;;
     *) fail 'Invalid menu selection.' ;;
   esac
   if [[ $ACTION == install && ${WORKER_NAME_PROMPTED:-0} == 0 ]]; then
