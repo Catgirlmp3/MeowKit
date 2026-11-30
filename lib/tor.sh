@@ -49,7 +49,7 @@ bootstrap_tor() {
   if ! grep -Eq '^[[:space:]]*SocksPort[[:space:]]+127\.0\.0\.1:9050([[:space:]]|$)' "$torrc"; then
     printf '\n# MeowKit managed SOCKS5 listener\nSocksPort 127.0.0.1:9050\n' >> "$torrc"
   fi
-  if ! tor --verify-config -f "$torrc" >/dev/null 2>&1; then
+  if ! runuser -u debian-tor -- tor --verify-config -f "$torrc" >/dev/null 2>&1; then
     cp -a "$backup" "$torrc" || printf 'Warning: Tor configuration rollback failed; backup: %s\n' "$backup" >&2
     fail 'Tor configuration validation failed. Previous configuration restored where possible.'
   fi
