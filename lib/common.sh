@@ -22,9 +22,15 @@ progress_init() {
   progress_render "Starting"
 }
 progress_render() {
-  local message=$1 percent=0
+  local message=$1 percent=0 width=20 filled empty bar remainder
   (( PROGRESS_TOTAL > 0 )) && percent=$((PROGRESS_DONE * 100 / PROGRESS_TOTAL))
-  printf '[MeowKit] [%3d%%] %s\n' "$percent" "$message"
+  filled=$((percent * width / 100))
+  empty=$((width - filled))
+  printf -v bar '%*s' "$filled" ''
+  printf -v remainder '%*s' "$empty" ''
+  bar=${bar// /#}
+  remainder=${remainder// /-}
+  printf '[MeowKit] [%3d%%] [%s%s] %s\n' "$percent" "$bar" "$remainder" "$message"
 }
 progress_complete() {
   [[ -n $PROGRESS_CURRENT ]] || return 0
