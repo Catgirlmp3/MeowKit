@@ -101,7 +101,10 @@ BEST_HPS=0
 FAILED=0
 for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   OUT="$TMP/xmrig-$threads.log"
-  echo "[MeowKit benchmark] Testing $threads threads..." | tee -a "$LOG"
+  completed=$((threads - START_THREADS))
+  total_tests=$((MAX_THREADS - START_THREADS + 1))
+  test_percent=$((completed * 100 / total_tests))
+  echo "[MeowKit benchmark] [${test_percent}%] Starting test $((completed + 1))/$total_tests: $threads threads..." | tee -a "$LOG"
   "$BIN" --config="$CFG" --bench="$BENCH_SIZE" --threads="$threads" --no-color >"$OUT" 2>&1 &
   CURRENT_PID=$!
 
@@ -111,6 +114,9 @@ for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
   for ((waited=0; waited<MAX_WAIT; waited++)); do
     if grep -Fq 'benchmark finished in ' "$OUT"; then FINISHED=1; break; fi
     if ! kill -0 "$CURRENT_PID" 2>/dev/null; then break; fi
+    if (( waited % 5 == 0 )); then
+      printf '[MeowKit benchmark] Testing %s threads — elapsed %ss (waiting for completed workload)\n' "$threads" "$waited"
+    fi
     sleep 1
   done
 
@@ -150,6 +156,8 @@ for ((threads=START_THREADS; threads<=MAX_THREADS; threads++)); do
 
   KHPS=$(awk -v h="$HPS" 'BEGIN { printf "%.3f", h/1000 }')
   printf '%s threads = %s H/s (%s kH/s)\n' "$threads" "$HPS" "$KHPS" | tee -a "$LOG"
+  finished_percent=$(((threads - START_THREADS + 1) * 100 / total_tests))
+  echo "[MeowKit benchmark] [${finished_percent}%] Completed $((threads - START_THREADS + 1))/$total_tests thread-count tests." | tee -a "$LOG"
   if awk -v a="$HPS" -v b="$BEST_HPS" 'BEGIN{exit !(a>b)}'; then
     BEST_HPS=$HPS
     BEST_THREADS=$threads
