@@ -243,8 +243,19 @@ EOFUNIT
   fi
   systemctl daemon-reload || fail 'systemd could not reload unit files.'
   systemctl enable meowkit.service >/dev/null 2>&1 || fail 'Could not enable meowkit.service at boot.'
+  progress_complete
+  PROGRESS_CURRENT='Systemd service startup'
+  progress_render 'Waiting for systemd service startup'
   info 'Starting the MeowKit systemd service.'
-  if systemctl restart meowkit.service; then
+  local service_start_log="$WORKDIR/service-start.log" restart_pid elapsed=0
+  systemctl restart meowkit.service >"$service_start_log" 2>&1 &
+  restart_pid=$!
+  while kill -0 "$restart_pid" 2>/dev/null; do
+    sleep 5
+    elapsed=$((elapsed + 5))
+    progress_render "Systemd is still starting the miner (${elapsed}s elapsed)"
+  done
+  if wait "$restart_pid" && systemctl is-active --quiet meowkit.service; then
     SERVICE_START_FAILED=0
     # Keep the legacy path for scripts or operator workflows that may still
     # invoke it directly. The managed service itself now executes /usr/local/lib/meowkit/xmrig.
@@ -254,6 +265,7 @@ EOFUNIT
   else
     SERVICE_START_FAILED=1
     progress_fail 'systemd could not start meowkit.service; mining is not running'
+    [[ -s $service_start_log ]] && cat "$service_start_log" >&2
     warn 'Service restart failed. The repair/install tasks continue, but mining is NOT running. Inspect: journalctl -u meowkit.service -n 100 --no-pager'
     info 'The legacy executable was retained.'
   fi
@@ -263,7 +275,7 @@ EOFUNIT
 }
 
 run_install() {
-  progress_init 8
+  progress_init 9
   CURRENT_STEP=preflight
   # Only require commands available on a minimal Debian/Ubuntu base install
   # before bootstrapping. python3/curl/tar/gzip are installed by bootstrap_tor.
